@@ -90,6 +90,44 @@ paths:
       summary: Read streaming sources for a Watchmode title
       responses:
         '200': { description: Streaming source list }
+  /api/v1/library/watchlist:
+    get:
+      summary: Read the authenticated account's watchlist in newest-first order
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200': { description: Account-owned watchlist page }
+        '401': { description: Missing or invalid access token }
+    post:
+      summary: Add a Watchmode title to the authenticated account's watchlist
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Watchlist item created or returned if already saved }
+        '422': { description: Invalid title ID or media type }
+  /api/v1/library/watchlist/{titleId}:
+    delete:
+      summary: Remove an item from the authenticated account's watchlist
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: titleId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: mediaType, in: query, required: true, schema: { type: string, enum: [movie, tv_series] } }
+      responses:
+        '204': { description: Watchlist item removed }
+        '404': { description: Item is absent from this account's watchlist }
+  /api/v1/library/history:
+    get:
+      summary: Read the authenticated account's viewing activity in newest-first order
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Account-owned viewing history page }
+    post:
+      summary: Record a content-detail or trailer activity for the authenticated account
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Activity recorded }
+        '422': { description: Invalid content or activity type }
   /health:
     get:
       summary: Liveness check

@@ -11,7 +11,11 @@ import io.jadu.nstream.repository.AccountTokenRepository
 import io.jadu.nstream.repository.ExposedAccountRepository
 import io.jadu.nstream.repository.ExposedAccountTokenRepository
 import io.jadu.nstream.repository.ExposedRefreshSessionRepository
+import io.jadu.nstream.repository.ExposedViewingHistoryRepository
+import io.jadu.nstream.repository.ExposedWatchlistRepository
 import io.jadu.nstream.repository.RefreshSessionRepository
+import io.jadu.nstream.repository.ViewingHistoryRepository
+import io.jadu.nstream.repository.WatchListRepository
 import io.jadu.nstream.security.RedisRateLimiter
 import io.jadu.nstream.watchmode.ContentResponseCache
 import io.jadu.nstream.watchmode.WatchModeClient
@@ -31,4 +35,6 @@ fun serverModule(config: ServerConfig): Module = module {
     single <ContentResponseCache> { WatchModelResponseCache(get()) }
     single { WatchModeClient(get(), get()) }
     single { AuthService(get(), get(), get(), get(), get(), get()) }
+    single<WatchListRepository> { ExposedWatchlistRepository() }
+    single<ViewingHistoryRepository> { ExposedViewingHistoryRepository() }
 }
