@@ -13,7 +13,11 @@ data class ServerConfig(
     val migrateOnStart: Boolean,
     val smtpFrom: String,
     val watchModeApiKey: String,
-    val watchModeBaseUrl: String
+    val watchModeBaseUrl: String,
+    val groqApiKey: String,
+    val groqBaseUrl: String,
+    val groqFastModel: String,
+    val groqAdvanceModel: String
 )
 
 object ServerConfigLoader {
@@ -31,7 +35,17 @@ object ServerConfigLoader {
             ?.toBooleanStrictOrNull()
             ?: true,
         watchModeApiKey = environment.requiredValue("nstream.watchmode.api-key", "NSTREAM_WATCHMODE_API_KEY"),
-        watchModeBaseUrl = environment.optionalValue("nstream.watchmode.base-url", "NSTREAM_WATCHMODE_BASE_URL") ?: "https://api.watchmode.com/v1"
+        watchModeBaseUrl = environment.optionalValue("nstream.watchmode.base-url", "NSTREAM_WATCHMODE_BASE_URL") ?: "https://api.watchmode.com/v1",
+        groqApiKey = environment.requiredValue("nstream.groq.api-key", "NSTREAM_GROQ_API_KEY"),
+        groqBaseUrl =
+            environment.optionalValue("nstream.groq.base-url", "NSTREAM_GROQ_BASE_URL")
+                ?: "https://api.groq.com/openai/v1",
+        groqFastModel =
+            environment.optionalValue("nstream.groq.fast-model", "NSTREAM_GROQ_FAST_MODEL")
+                ?: "openai/gpt-oss-20b",
+        groqAdvanceModel =
+            environment.optionalValue("nstream.groq.advanced-model", "NSTREAM_GROQ_ADVANCED_MODEL")
+                ?: "openai/gpt-oss-120b",
        )
 
     private fun ApplicationEnvironment.requiredValue(propertyName: String, environmentName: String) : String =

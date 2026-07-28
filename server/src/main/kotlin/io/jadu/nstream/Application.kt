@@ -6,6 +6,7 @@ import io.jadu.nstream.config.ServerConfigLoader
 import io.jadu.nstream.database.DatabaseMigrations
 import io.jadu.nstream.di.serverModule
 import io.jadu.nstream.plugins.configureHttp
+import io.jadu.nstream.routes.aiRoutes
 import io.jadu.nstream.routes.authRoutes
 import io.jadu.nstream.routes.contentRoutes
 import io.jadu.nstream.routes.libraryRoutes
@@ -47,5 +48,6 @@ fun Application.module() {
         authRoutes(getKoin().get(), getKoin().get())
         contentRoutes(getKoin().get())
         libraryRoutes(getKoin().get(), getKoin().get())
+        aiRoutes(getKoin().get(), getKoin().get())
     }
 }

@@ -6,6 +6,13 @@ import io.jadu.nstream.auth.AuthService
 import io.jadu.nstream.auth.PasswordHasher
 import io.jadu.nstream.auth.TokenService
 import io.jadu.nstream.config.ServerConfig
+import io.jadu.nstream.groq.AiOutputValidator
+import io.jadu.nstream.groq.AiPromptBuilder
+import io.jadu.nstream.groq.AiResponseCache
+import io.jadu.nstream.groq.AiService
+import io.jadu.nstream.groq.GroqAiService
+import io.jadu.nstream.groq.GroqClient
+import io.jadu.nstream.groq.RedisAiResponseCache
 import io.jadu.nstream.repository.AccountRepository
 import io.jadu.nstream.repository.AccountTokenRepository
 import io.jadu.nstream.repository.ExposedAccountRepository
@@ -37,4 +44,10 @@ fun serverModule(config: ServerConfig): Module = module {
     single { AuthService(get(), get(), get(), get(), get(), get()) }
     single<WatchListRepository> { ExposedWatchlistRepository() }
     single<ViewingHistoryRepository> { ExposedViewingHistoryRepository() }
+    single { GroqClient(get()) }
+    single { AiPromptBuilder() }
+    single<AiResponseCache> { RedisAiResponseCache(get()) }
+    single { AiOutputValidator() }
+    single<AiService> { GroqAiService(get(), get(), get(), get(), get(), get(), get()) }
+
 }
