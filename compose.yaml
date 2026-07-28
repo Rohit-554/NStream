@@ -16,6 +16,10 @@ services:
       NSTREAM_SMTP_FROM: ${NSTREAM_SMTP_FROM:-noreply@nstream.local}
       NSTREAM_WATCHMODE_API_KEY: ${NSTREAM_WATCHMODE_API_KEY}
       NSTREAM_WATCHMODE_BASE_URL: ${NSTREAM_WATCHMODE_BASE_URL:-https://api.watchmode.com/v1}
+      NSTREAM_GROQ_API_KEY: ${NSTREAM_GROQ_API_KEY}
+      NSTREAM_GROQ_BASE_URL: ${NSTREAM_GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      NSTREAM_GROQ_FAST_MODEL: ${NSTREAM_GROQ_FAST_MODEL:-openai/gpt-oss-20b}
+      NSTREAM_GROQ_ADVANCED_MODEL: ${NSTREAM_GROQ_ADVANCED_MODEL:-openai/gpt-oss-120b}
     depends_on:
       postgres:
         condition: service_healthy
