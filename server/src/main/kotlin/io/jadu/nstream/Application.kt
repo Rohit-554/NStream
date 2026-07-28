@@ -8,6 +8,7 @@ import io.jadu.nstream.di.serverModule
 import io.jadu.nstream.plugins.configureHttp
 import io.jadu.nstream.routes.authRoutes
 import io.jadu.nstream.routes.contentRoutes
+import io.jadu.nstream.routes.libraryRoutes
 import io.jadu.nstream.routes.systemRoute
 import io.ktor.server.application.*
 import io.ktor.server.auth.Authentication
@@ -45,5 +46,6 @@ fun Application.module() {
         systemRoute(config)
         authRoutes(getKoin().get(), getKoin().get())
         contentRoutes(getKoin().get())
+        libraryRoutes(getKoin().get(), getKoin().get())
     }
 }
