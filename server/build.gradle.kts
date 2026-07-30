@@ -25,6 +25,7 @@ dependencies {
     implementation(libs.ktor.serverStatusPages)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.ktor.serverTestHost)
+    testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlin.testJunit)
     implementation(libs.koin.ktor)
     implementation(libs.ktor.serverCallId)
