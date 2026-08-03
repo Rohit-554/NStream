@@ -1,45 +1,12 @@
 package io.jadu.nstream.watchmode
 
+import io.jadu.nstream.core.content.ContentDetailsResponse
+import io.jadu.nstream.core.content.ContentPageResponse
+import io.jadu.nstream.core.content.ContentSummaryResponse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-@Serializable
-data class ContentPage(
-    val items: List<ContentSummary>,
-    val page: Int,
-    val totalPages : Int,
-    val totalResults: Int
-)
 
-@Serializable
-data class ContentSummary (
-    val id: Long,
-    val title: String,
-    val type: String,
-    val year : Int? = null,
-    val imdbId: String? = null
-)
-
-@Serializable
-data class ContentDetails(
-    val id: Long,
-    val title: String,
-    val type: String,
-    val overview: String? = null,
-    val runtimeMinutes: Int? = null,
-    val year: Int? = null,
-    val releaseDate: String? = null,
-    val trailerUrl: String? = null,
-    val similarTitleIds: List<Long> = emptyList(),
-)
-
-@Serializable
-data class StreamingSource(
-    val id: Int,
-    val name: String,
-    val type: String,
-    val webUrl: String? = null
-)
 
 // server parsing
 @Serializable
@@ -98,15 +65,15 @@ internal data class WatchModeSourceDto (
     val webUrl: String? = null
 )
 
-internal fun WatchModeTitleDto.toSummary() = ContentSummary(
+internal fun WatchModeTitleDto.toSummary() = ContentSummaryResponse(
     id, title?:name?: "Untitled", type, year, imdbId
 )
 
-internal fun WatchModeListDto.toPage() = ContentPage(
+internal fun WatchModeListDto.toPage() = ContentPageResponse(
     items = titles.map { it.toSummary() } , page, totalPages, totalResults
 )
 
-internal fun WatchModeDetailsDto.toDetails() = ContentDetails(
+internal fun WatchModeDetailsDto.toDetails() = ContentDetailsResponse(
     id,
     title,
     type,

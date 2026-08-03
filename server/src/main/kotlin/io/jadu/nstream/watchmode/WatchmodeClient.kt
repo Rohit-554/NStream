@@ -1,6 +1,10 @@
 package io.jadu.nstream.watchmode
 
 import io.jadu.nstream.config.ServerConfig
+import io.jadu.nstream.core.content.ContentDetailsResponse
+import io.jadu.nstream.core.content.ContentPageResponse
+import io.jadu.nstream.core.content.ContentSummaryResponse
+import io.jadu.nstream.core.content.StreamingSourceResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -22,7 +26,7 @@ class WatchModeClient(
         types: String,
         region: String?,
         page: Int
-    ): WatchModeResults<ContentPage> =
+    ): WatchModeResults<ContentPageResponse> =
         request(
             "list-titles",
             mapOf("types" to types, "page" to page.toString()) + optional("regions", region),
@@ -30,7 +34,7 @@ class WatchModeClient(
         ) {
             json.decodeFromString<WatchModeListDto>(it).toPage()
         }
-    suspend fun search(query: String, types: String?): WatchModeResults<List<ContentSummary>> =
+    suspend fun search(query: String, types: String?): WatchModeResults<List<ContentSummaryResponse>> =
         request(
             "search",
             mapOf("search_field" to "name", "search_value" to query) + optional("types", types),
@@ -40,19 +44,19 @@ class WatchModeClient(
         }
 
 
-    suspend fun details(id: Long): WatchModeResults<ContentDetails> =
+    suspend fun details(id: Long): WatchModeResults<ContentDetailsResponse> =
         request("title/$id/details", emptyMap(), "details-$id") {
             json.decodeFromString<WatchModeDetailsDto>(it).toDetails()
         }
 
 
-    suspend fun sources(id: Long, region: String?) : WatchModeResults<List<StreamingSource>> =
+    suspend fun sources(id: Long, region: String?) : WatchModeResults<List<StreamingSourceResponse>> =
         request("title/$id/sources",
             optional("regions", region),
             "sources-$id-$region"
             ){
             json.decodeFromString<List<WatchModeSourceDto>>(it).map { source ->
-                StreamingSource(
+                StreamingSourceResponse(
                     source.id,
                     source.name,
                     source.type,

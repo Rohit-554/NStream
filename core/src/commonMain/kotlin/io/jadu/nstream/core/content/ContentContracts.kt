@@ -1,0 +1,41 @@
+package io.jadu.nstream.core.content
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class ContentPageResponse(
+    val items: List<ContentSummaryResponse>,
+    val page: Int,
+    val totalPages : Int,
+    val totalResults: Int
+)
+
+@Serializable
+data class ContentSummaryResponse (
+    val id: Long,
+    val title: String,
+    val type: String,
+    val year : Int? = null,
+    val imdbId: String? = null
+)
+
+@Serializable
+data class ContentDetailsResponse(
+    val id: Long,
+    val title: String,
+    val type: String,
+    val overview: String? = null,
+    val runtimeMinutes: Int? = null,
+    val year: Int? = null,
+    val releaseDate: String? = null,
+    val trailerUrl: String? = null,
+    val similarTitleIds: List<Long> = emptyList(),
+)
+
+@Serializable
+data class StreamingSourceResponse(
+    val id: Int,
+    val name: String,
+    val type: String,
+    val webUrl: String? = null
+)
