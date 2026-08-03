@@ -10,6 +10,13 @@ import io.jadu.nstream.core.auth.RefreshRequest
 import io.jadu.nstream.core.auth.ResetPasswordRequest
 import io.jadu.nstream.core.auth.SignUpRequest
 import io.jadu.nstream.core.auth.TokenRequest
+import io.jadu.nstream.core.content.ContentDetailsResponse
+import io.jadu.nstream.core.content.ContentPageResponse
+import io.jadu.nstream.core.content.ContentSummaryResponse
+import io.jadu.nstream.core.content.StreamingSourceResponse
+import io.jadu.nstream.core.library.ActivityRequest
+import io.jadu.nstream.core.library.ApiDataResponse
+import io.jadu.nstream.core.library.ViewingHistoryResponse
 import io.jadu.nstream.data.auth.local.AuthTokenStorage
 import io.jadu.nstream.data.auth.local.StoredAuthTokens
 import io.ktor.client.HttpClient
@@ -17,14 +24,17 @@ import io.ktor.client.call.body
 import io.ktor.client.request.accept
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.cio.Response
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
-import kotlin.text.clear
+import io.ktor.http.parameters
 
 data class NStreamApiConfiguration(
     //val baseUrl: String = "http://10.0.2.2:8080"
@@ -60,9 +70,9 @@ class NStreamApiClient (
 
     suspend fun currentAccount(): AccountResponse? {
         if (tokenStorage.read() == null) return null
-        var response = authenticatedGet("/api/v1/me")
+        var response = authenticatedGetResponse("/api/v1/me")
         if (response.status == HttpStatusCode.Unauthorized && !refreshSession()) return null
-        if (response.status == HttpStatusCode.Unauthorized) response = authenticatedGet("/api/v1/me")
+        if (response.status == HttpStatusCode.Unauthorized) response = authenticatedGetResponse("/api/v1/me")
         return if (response.status.isSuccess()) response.body() else null
     }
 
@@ -72,12 +82,74 @@ class NStreamApiClient (
         tokenStorage.clear()
     }
 
+    suspend fun listContentTitles(
+        types: String = "movies,tv_series",
+        region: String? = null,
+        page: Int = 1
+    ): ContentPageResponse =
+        authenticatedGet(
+            "/api/v1/content/titles",
+            mapOf(
+                "types" to types,
+                "region" to region,
+                "page" to page.toString()
+            ),
+        )
+
+    suspend fun searchContent(
+        query: String,
+        types: String? = null
+    ): List<ContentSummaryResponse>  =
+        authenticatedGet(
+            "/api/v1/content/search",
+            mapOf(
+                "query" to query,
+                "types" to types
+            )
+        )
+
+    suspend fun contentDetails(titleId: Long): ContentDetailsResponse =
+        authenticatedGet("/api/v1/content/$titleId")
+
+    suspend fun contentSources(
+        titleId: Long,
+        region: String? = null
+    ): List<StreamingSourceResponse>  =
+        authenticatedGet(
+            "/api/v1/content/$titleId/sources",
+            mapOf("region" to region)
+        )
+
+    suspend fun recordViewingActivity(request: ActivityRequest): ViewingHistoryResponse =
+        authenticatedPost<ApiDataResponse<ViewingHistoryResponse>>(
+            "/api/v1/library/history",
+            request
+        ).data
 
 
 
-    private suspend fun authenticatedGet(path: String) =
+    private suspend inline fun <reified Response> authenticatedGet(
+        path: String,
+        queryParameters: Map<String, String?> = emptyMap()
+    ): Response {
+        var response = authenticatedGetResponse(path, queryParameters)
+        if(response.status == HttpStatusCode.Unauthorized && refreshSession()) {
+            response = authenticatedGetResponse(path,queryParameters)
+        }
+        if(!response.status.isSuccess()){
+            throw response.toApiException()
+        }
+        return response.body()
+    }
+    private suspend fun authenticatedGetResponse(
+        path: String,
+        queryParameters: Map<String, String?> = emptyMap()
+    ) =
         httpClient.get(url(path)) {
             accept(ContentType.Application.Json)
+            queryParameters.forEach { (key,value) ->
+                if(value != null) parameter(key,value)
+            }
             tokenStorage.read()?.let { header(HttpHeaders.Authorization, "Bearer ${it.accessToken}") }
         }
 
@@ -97,6 +169,29 @@ class NStreamApiClient (
         return true
     }
 
+    private suspend inline fun <reified Response> authenticatedPost(
+        path: String,
+        request: Any,
+    ): Response {
+        var response = authenticatedPostResponse(path, request)
+        if (response.status == HttpStatusCode.Unauthorized && refreshSession()) {
+            response = authenticatedPostResponse(path, request)
+        }
+        if (!response.status.isSuccess()) {
+            throw response.toApiException()
+        }
+        return response.body()
+    }
+
+    private suspend fun authenticatedPostResponse(
+        path: String,
+        request: Any,
+    ) = httpClient.post(url(path)) {
+        accept(ContentType.Application.Json)
+        contentType(ContentType.Application.Json)
+        setBody(request)
+        tokenStorage.read()?.let { header(HttpHeaders.Authorization, "Bearer ${it.accessToken}") }
+    }
 
 
     // fun <T> read(): T
@@ -118,16 +213,20 @@ class NStreamApiClient (
         }
 
         if (!response.status.isSuccess()) {
-            val error = response.body<ApiErrorResponse>()
-            throw NStreamApiException(
-                response.status.value,
-                error.fields
-                    .takeIf { it.isNotEmpty() }
-                    ?.joinToString(separator = "\n") { it.message }
-                    ?: error.message,
-            )
+            throw response.toApiException()
         }
         return response.body()
+    }
+
+    private suspend fun HttpResponse.toApiException(): NStreamApiException {
+        val error = body<ApiErrorResponse>()
+        return NStreamApiException(
+            status.value,
+            error.fields
+                .takeIf { it.isNotEmpty() }
+                ?.joinToString(separator = "\n"){it.message}
+                ?: error.message
+        )
     }
 
     private fun url(path: String): String = configuration.baseUrl.trimEnd('/') + path

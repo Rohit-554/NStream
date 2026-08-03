@@ -74,6 +74,7 @@ kotlin {
             implementation(libs.ktor.client.contentNegotiation)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(libs.androidx.navigation3.runtime)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

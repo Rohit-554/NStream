@@ -4,6 +4,9 @@ import io.jadu.nstream.api.API_VERSION_PREFIX
 import io.jadu.nstream.api.ApiResponse
 import io.jadu.nstream.api.PaginatedResponse
 import io.jadu.nstream.api.pageMetadata
+import io.jadu.nstream.core.library.ActivityRequest
+import io.jadu.nstream.core.library.WatchListItemResponse
+import io.jadu.nstream.core.library.WatchListRequest
 import io.jadu.nstream.plugins.ApiError
 import io.jadu.nstream.repository.ViewingHistoryRecord
 import io.jadu.nstream.repository.ViewingHistoryRepository
@@ -23,15 +26,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.serialization.Serializable
 import java.util.UUID
-
-@Serializable
-data class WatchListRequest(val titleId: Long, val mediaType: String)
-
-@Serializable
-data class ActivityRequest(val titleId: Long, val mediaType: String, val activityType: String)
-
-@Serializable
-data class WatchListItemResponse(val titleId: Long, val mediaType: String, val addedAt: String)
 
 
 @Serializable
