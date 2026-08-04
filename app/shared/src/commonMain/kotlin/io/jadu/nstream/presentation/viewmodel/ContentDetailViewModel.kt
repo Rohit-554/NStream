@@ -1,0 +1,77 @@
+package io.jadu.nstream.presentation.viewmodel
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.jadu.nstream.core.content.ContentDetailsResponse
+import io.jadu.nstream.core.content.StreamingSourceResponse
+import io.jadu.nstream.data.auth.remote.NStreamApiException
+import io.jadu.nstream.domain.repository.ContentRepository
+import io.jadu.nstream.domain.repository.DETAIL_OPENED_ACTIVITY
+import io.jadu.nstream.domain.repository.LibraryRepository
+import io.jadu.nstream.domain.repository.TRAILER_STARTED_ACTIVITY
+
+data class ContentDetailUiState(
+    val titleId: Long? = null,
+    val details: ContentDetailsResponse? = null,
+    val sources: List<StreamingSourceResponse> = emptyList(),
+    val isLoading: Boolean = false,
+    val isRecordingTrailer: Boolean = false,
+    val trailerMessage: String? = null,
+    val errorMessage: String? = null
+) {
+    val hasTrailer: Boolean = details?.trailerUrl?.isNotBlank() == true
+}
+
+class ContentDetailViewModel(
+    private val contentRepository: ContentRepository,
+    private val libraryRepository: LibraryRepository
+){
+    var uiState by mutableStateOf(ContentDetailUiState())
+        private set
+
+    suspend fun openTitle(titleId: Long) {
+        if(titleId <= 0 || uiState.titleId == titleId && uiState.details !=null) return
+        uiState = ContentDetailUiState(titleId = titleId, isLoading = true)
+        try {
+            val details = contentRepository.details(titleId)
+            val sources = contentRepository.sources(titleId)
+            uiState =
+                ContentDetailUiState(
+                    titleId = titleId,
+                    details = details,
+                    sources = sources
+                )
+            recordActivity(details, DETAIL_OPENED_ACTIVITY)
+        } catch (exception: NStreamApiException) {
+            uiState = ContentDetailUiState(titleId = titleId, errorMessage = exception.message)
+        } catch (_: Exception){
+            uiState = ContentDetailUiState(titleId = titleId, errorMessage = "Details is not available, please try again!")
+        }
+
+    }
+    suspend fun startTrailer() {
+        val details = uiState.details ?: return
+        if (!uiState.hasTrailer) {
+            uiState = uiState.copy(trailerMessage = "Trailer is unavailable for this title.")
+            return
+        }
+        uiState = uiState.copy(isRecordingTrailer = true, trailerMessage = null)
+        recordActivity(details, TRAILER_STARTED_ACTIVITY)
+        uiState = uiState.copy(isRecordingTrailer = false, trailerMessage = "Trailer activity recorded.")
+    }
+
+
+    private suspend fun recordActivity(
+        details: ContentDetailsResponse,
+        activity: String
+    ){
+        runCatching {
+            libraryRepository.recordActivity(
+                titleId = details.id,
+                mediaType = details.type,
+                activityType = activity
+            )
+        }
+    }
+}

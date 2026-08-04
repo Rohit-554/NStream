@@ -1,10 +1,10 @@
 package io.jadu.nstream
 
+import io.jadu.nstream.core.content.ContentDetailsResponse
 import io.jadu.nstream.groq.AiAccountSignals
 import io.jadu.nstream.groq.AiPromptBuilder
 import io.jadu.nstream.repository.ViewingHistoryRecord
 import io.jadu.nstream.repository.WatchListItemRecord
-import io.jadu.nstream.watchmode.ContentDetails
 import java.time.OffsetDateTime
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -28,7 +28,7 @@ class AiPromptBuilderTest {
     @Test fun `content prompt is grounded in provided Watchmode metadata`() {
         val prompt =
             AiPromptBuilder().contentInsight(
-                ContentDetails(7, "Arrival", "movie", "A linguist meets visitors.", 116, 2016),
+                ContentDetailsResponse(7, "Arrival", "movie", "A linguist meets visitors.", 116, 2016),
             )
 
         assertContains(prompt, "title=Arrival")

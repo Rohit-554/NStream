@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import io.jadu.nstream.presentation.auth.AuthScreenContent
 import io.jadu.nstream.presentation.auth.AuthViewModel
+import io.jadu.nstream.presentation.screens.MainScreen
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
@@ -28,24 +29,12 @@ import org.koin.compose.koinInject
 fun App() {
     val authViewModel = koinInject<AuthViewModel>()
     val authState = authViewModel.uiState
-    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { authViewModel.restoreSession() }
     MaterialTheme {
         if (authState.account == null) {
             AuthScreenContent(authViewModel)
         } else {
-            Column(
-                modifier =
-                    Modifier
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer,
-                        ).safeContentPadding()
-                        .fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text("Signed in as ${authState.account.email}")
-                Button(onClick = { scope.launch { authViewModel.logout() } }) { Text("Sign out") }
-            }
+            MainScreen(authViewModel)
         }
     }
 }

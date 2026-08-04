@@ -2,7 +2,7 @@ package io.jadu.nstream
 
 
 import io.jadu.nstream.config.ServerConfig
-import io.jadu.nstream.watchmode.ContentPage
+import io.jadu.nstream.core.content.ContentPageResponse
 import io.jadu.nstream.watchmode.ContentResponseCache
 import io.jadu.nstream.watchmode.WatchModeClient
 import io.jadu.nstream.watchmode.WatchModeResults
@@ -33,7 +33,7 @@ class WatchmodeClientTest {
                         },
                     ),
                 ).listTitles("movie,tv_series", null, 1)
-            val page = assertIs<WatchModeResults.Success<*>>(result).value as ContentPage
+            val page = assertIs<WatchModeResults.Success<*>>(result).value as ContentPageResponse
             assertEquals("Cached title", page.items.single().title)
         }
 
