@@ -6,6 +6,8 @@ import io.jadu.nstream.api.ValidationErrorResponse
 import io.jadu.nstream.auth.AuthResult
 import io.jadu.nstream.auth.AuthService
 import io.jadu.nstream.auth.LoginResult
+import io.jadu.nstream.core.auth.AccountResponse
+import io.jadu.nstream.core.auth.AuthSession
 import io.jadu.nstream.plugins.ApiError
 import io.jadu.nstream.security.RedisRateLimiter
 import io.ktor.http.HttpStatusCode
@@ -18,7 +20,6 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
-import models.AccountCreatedResponse
 import models.EmailRequest
 import models.LoginAcceptedResponse
 import models.LoginRequest
@@ -54,7 +55,7 @@ fun Route.authRoutes(authService: AuthService, rateLimiter: RedisRateLimiter) {
 
             is AuthResult.Success -> call.respond(
                 HttpStatusCode.Created,
-                AccountCreatedResponse(
+                AccountResponse(
                     result.value.id.toString(),
                     result.value.email
                 )
@@ -75,7 +76,7 @@ fun Route.authRoutes(authService: AuthService, rateLimiter: RedisRateLimiter) {
 
             is LoginResult.Success -> call.respond(
                 HttpStatusCode.OK,
-                LoginAcceptedResponse(
+                AuthSession(
                     accountId = result.account.id.toString(),
                     email = result.account.email,
                     accessToken = result.tokens.accessTokens,
@@ -182,7 +183,7 @@ fun Route.authRoutes(authService: AuthService, rateLimiter: RedisRateLimiter) {
                 )
             else
                 call.respond(
-                    AccountCreatedResponse(
+                    AccountResponse(
                         accountId = account.id.toString(),
                         email = account.email,
                         verificationRequired = account.emailVerifiedAt == null

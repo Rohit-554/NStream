@@ -1,6 +1,7 @@
 package io.jadu.nstream.auth
 
 import io.jadu.nstream.EmailSender
+import io.jadu.nstream.core.auth.AuthSession
 import io.jadu.nstream.repository.AccountRecord
 import io.jadu.nstream.repository.AccountRepository
 import io.jadu.nstream.repository.AccountTokenRepository
@@ -91,7 +92,7 @@ class AuthService(
         return true
     }
 
-    suspend fun refresh(refreshToken: String) : SessionToken? {
+    suspend fun refresh(refreshToken: String) : AuthSession? {
         val session = refreshSessionRepository.findActive(tokenService.hashOpaqueToken(refreshToken)) ?: return null
         val account = accountRepository.findById(session.accountId) ?: return null
         refreshSessionRepository.revoke(session.id)
@@ -101,9 +102,11 @@ class AuthService(
             tokenService.hashOpaqueToken(replacement),
             OffsetDateTime.now(ZoneOffset.UTC).plusDays(30)
         )
-        return SessionToken(
-            tokenService.createAccessToken(account),
-            replacement
+        return AuthSession(
+            accountId = account.id.toString(),
+            email = account.email,
+            accessToken = tokenService.createAccessToken(account),
+            refreshToken = replacement
         )
 
     }

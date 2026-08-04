@@ -14,35 +14,37 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import io.jadu.nstream.presentation.auth.AuthScreenContent
+import io.jadu.nstream.presentation.auth.AuthViewModel
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
 import nstream.app.shared.generated.resources.Res
 import nstream.app.shared.generated.resources.compose_multiplatform
+import org.koin.compose.koinInject
 
 @Composable
 @Preview
 fun App() {
+    val authViewModel = koinInject<AuthViewModel>()
+    val authState = authViewModel.uiState
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { authViewModel.restoreSession() }
     MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
-                }
+        if (authState.account == null) {
+            AuthScreenContent(authViewModel)
+        } else {
+            Column(
+                modifier =
+                    Modifier
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer,
+                        ).safeContentPadding()
+                        .fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Signed in as ${authState.account.email}")
+                Button(onClick = { scope.launch { authViewModel.logout() } }) { Text("Sign out") }
             }
         }
     }
