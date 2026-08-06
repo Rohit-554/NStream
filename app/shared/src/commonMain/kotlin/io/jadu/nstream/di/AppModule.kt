@@ -14,6 +14,8 @@ import io.jadu.nstream.presentation.viewmodel.ContentDetailViewModel
 import io.jadu.nstream.presentation.viewmodel.HomeViewModel
 import io.jadu.nstream.presentation.viewmodel.NavigationViewModel
 import io.jadu.nstream.presentation.viewmodel.SearchViewModel
+import io.jadu.nstream.presentation.viewmodel.ViewingHistoryViewModel
+import io.jadu.nstream.presentation.viewmodel.WatchListViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
@@ -37,12 +39,13 @@ fun appModule(): Module = module {
     single<AuthRepository> { AuthRepositoryImpl(get()) }
     factory { AuthViewModel(get()) }
     single<ContentRepository> { ContentRepositoryImpl(get()) }
-    single<LibraryRepository> { LibraryRepositoryImpl(get()) }
+    single<LibraryRepository> { LibraryRepositoryImpl(get(), get()) }
     factory { NavigationViewModel() }
     factory { HomeViewModel(get()) }
     factory { SearchViewModel(get()) }
-    factory { ContentDetailViewModel(get(), get()) }
-
+    factory { ContentDetailViewModel(get(), get(), get()) }
+    factory { WatchListViewModel(get()) }
+    factory { ViewingHistoryViewModel(get()) }
 }
 
 val appModule = listOf(

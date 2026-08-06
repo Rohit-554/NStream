@@ -45,4 +45,13 @@ class NavigationViewModel : ViewModel() {
                 else -> uiState.copy(backStack = currentStack + route)
             }
     }
+
+    fun showWatchlist() {
+        pushOrReplaceTop(NStreamRoute.Watchlist)
+    }
+
+    fun showViewingDashboard() {
+        pushOrReplaceTop(NStreamRoute.ViewingDashboard)
+    }
+
 }

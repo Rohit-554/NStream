@@ -84,15 +84,19 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
         jsMain.dependencies {
+            implementation(libs.androidx.sqlite.web)
             implementation(libs.ktor.client.js)
             implementation(libs.wrappers.browser)
+            implementation(npm("sqlite-wasm-worker", layout.projectDirectory.dir("src/webMain/npm/sqlite-wasm-worker").asFile))
         }
         jvmMain.dependencies {
             implementation(libs.androidx.sqlite.bundled)
             implementation(libs.ktor.client.java)
         }
         wasmJsMain.dependencies {
+            implementation(libs.androidx.sqlite.web)
             implementation(libs.ktor.client.js)
+            implementation(npm("sqlite-wasm-worker", layout.projectDirectory.dir("src/webMain/npm/sqlite-wasm-worker").asFile))
         }
     }
 }

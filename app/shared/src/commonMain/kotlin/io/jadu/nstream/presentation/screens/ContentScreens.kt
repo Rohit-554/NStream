@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import io.jadu.nstream.core.content.ContentDetailsResponse
 import io.jadu.nstream.core.content.ContentSummaryResponse
 import io.jadu.nstream.core.content.StreamingSourceResponse
@@ -43,6 +44,8 @@ import io.jadu.nstream.presentation.viewmodel.ContentDetailViewModel
 import io.jadu.nstream.presentation.viewmodel.HomeViewModel
 import io.jadu.nstream.presentation.viewmodel.NavigationViewModel
 import io.jadu.nstream.presentation.viewmodel.SearchViewModel
+import io.jadu.nstream.presentation.viewmodel.ViewingHistoryViewModel
+import io.jadu.nstream.presentation.viewmodel.WatchListViewModel
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -53,6 +56,8 @@ fun MainScreen(
     homeViewModel: HomeViewModel = koinInject(),
     searchViewModel: SearchViewModel = koinInject(),
     detailViewModel: ContentDetailViewModel = koinInject(),
+    watchListViewModel: WatchListViewModel = koinInject(),
+    viewingHistoryViewModel: ViewingHistoryViewModel = koinInject()
 ) {
     val navigationState = navigationViewModel.uiState
     val scope = rememberCoroutineScope()
@@ -68,6 +73,8 @@ fun MainScreen(
             onBack = navigationViewModel::goBack,
             onHome = navigationViewModel::showHome,
             onSearch = navigationViewModel::showSearch,
+            onWatchList = navigationViewModel::showWatchlist,
+            onActivity = navigationViewModel::showViewingDashboard,
             onSignOut = { scope.launch { authViewModel.logout() } },
         )
         Spacer(Modifier.height(16.dp))
@@ -87,6 +94,17 @@ fun MainScreen(
                     titleId = route.titleID,
                     viewModel = detailViewModel,
                 )
+
+            NStreamRoute.Watchlist ->
+                WatchListScreen(
+                    viewModel = watchListViewModel,
+                    onOpenDetails = navigationViewModel::showDetails,
+                )
+            NStreamRoute.ViewingDashboard ->
+                ViewingHistoryScreen(
+                    viewModel = viewingHistoryViewModel,
+                    onOpenDetails = navigationViewModel::showDetails,
+                )
             else -> PlaceholderScreen("This section is scheduled for a later phase.")
         }
     }
@@ -98,6 +116,8 @@ private fun ShellTopBar(
     onBack: () -> Unit,
     onHome: () -> Unit,
     onSearch: () -> Unit,
+    onWatchList: () -> Unit,
+    onActivity: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     FlowRow(
@@ -111,6 +131,8 @@ private fun ShellTopBar(
         }
         Button(onClick = onHome) { Text("Home") }
         Button(onClick = onSearch) { Text("Search") }
+        Button(onClick = onWatchList) {Text("WatchList")}
+        Button(onClick = onActivity) { Text("Activity") }
         TextButton(onClick = onSignOut) { Text("Sign out") }
     }
 }
@@ -207,28 +229,32 @@ fun ContentDetailScreen(
         onRetry = { viewModel.openTitle(titleId) },
     ) {
         val details = state.details ?: return@ScreenStateFrame
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val wide = maxWidth >= 720.dp
-            if (wide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    DetailBody(details, Modifier.weight(1f))
-                    SourceList(state.sources, Modifier.weight(1f))
-                }
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    item { DetailBody(details, Modifier.fillMaxWidth()) }
-                    item { SourceList(state.sources, Modifier.fillMaxWidth()) }
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val wide = maxWidth >= 720.dp
+                if (wide) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        DetailBody(details, Modifier.weight(1f))
+                        SourceList(state.sources, Modifier.weight(1f))
+                    }
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        item { DetailBody(details, Modifier.fillMaxWidth()) }
+                        item { SourceList(state.sources, Modifier.fillMaxWidth()) }
+                    }
                 }
             }
+            Button(
+                onClick = { scope.launch { viewModel.startTrailer() } },
+                enabled = state.hasTrailer && !state.isRecordingTrailer,
+            ) {
+                Text(if (state.hasTrailer) "Open trailer" else "Trailer unavailable")
+            }
+            state.trailerMessage?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
         }
-        Spacer(Modifier.height(12.dp))
-        Button(
-            onClick = { scope.launch { viewModel.startTrailer() } },
-            enabled = state.hasTrailer && !state.isRecordingTrailer,
-        ) {
-            Text(if (state.hasTrailer) "Open trailer" else "Trailer unavailable")
-        }
-        state.trailerMessage?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
     }
 }
 
@@ -341,6 +367,108 @@ private fun LoadingScreen() {
 private fun PlaceholderScreen(message: String) {
     Text(message)
 }
+
+@Composable
+fun WatchListScreen(
+    viewModel: WatchListViewModel,
+    onOpenDetails: (Long) -> Unit
+) {
+    val state = viewModel.uiState
+    LaunchedEffect(Unit) { viewModel.loadWatchList() }
+    ScreenStateFrame(
+        isLoading = state.isLoading,
+        errorMessage = state.errorMessage,
+        isEmpty = state.isEmpty,
+        emptyMessage = "Your watchList is empty",
+        onRetry = { viewModel.loadWatchList() }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
+            if (state.isFromCache) Text("Showing saved library data.")
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(state.items) { item ->
+                    LibraryItemCard(
+                        titleId = item.titleId,
+                        mediaType = item.mediaType,
+                        timestamp = item.addedAt,
+                        actionLabel = "Remove",
+                        onOpenDetails = onOpenDetails,
+                        onAction = { viewModel.removeItem(item) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ViewingHistoryScreen(
+    viewModel: ViewingHistoryViewModel,
+    onOpenDetails: (Long) -> Unit,
+) {
+    val state = viewModel.uiState
+    LaunchedEffect(Unit) { viewModel.loadViewingHistory() }
+    ScreenStateFrame(
+        isLoading = state.isLoading,
+        errorMessage = state.errorMessage,
+        isEmpty = state.isEmpty,
+        emptyMessage = "No recent activity yet.",
+        onRetry = { viewModel.loadViewingHistory() },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            state.message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
+            if (state.isFromCache) Text("Showing saved recent activity.")
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(state.items) { item ->
+                    LibraryItemCard(
+                        titleId = item.titleId,
+                        mediaType = item.mediaType,
+                        timestamp = "${item.activityType.displayActivityName()} / ${item.occurredAt}",
+                        actionLabel = null,
+                        onOpenDetails = onOpenDetails,
+                        onAction = {},
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LibraryItemCard(
+    titleId: Long,
+    mediaType: String,
+    timestamp: String,
+    actionLabel: String?,
+    onOpenDetails: (Long) -> Unit,
+    onAction: suspend () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    Card(
+        onClick = { onOpenDetails(titleId) },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Title #$titleId", fontWeight = FontWeight.SemiBold)
+            Text(mediaType.displayName())
+            Text(timestamp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (actionLabel != null) {
+                TextButton(onClick = { scope.launch { onAction() } }) {
+                    Text(actionLabel)
+                }
+            }
+        }
+    }
+}
+
+private fun String.displayActivityName(): String =
+    when (this) {
+        "detail_opened" -> "Details opened"
+        "trailer_started" -> "Trailer started"
+        else -> replaceFirstChar { it.uppercase() }
+    }
 
 private fun String.displayName(): String =
     when (this) {

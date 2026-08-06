@@ -21,8 +21,10 @@ fun Route.contentRoutes(watchModeClient: WatchModeClient) {
         }
         get("$API_VERSION_PREFIX/content/search") {
             val query = call.request.queryParameters["query"]?.trim()?.takeIf { it.length >= 2 }
-                ?: return@get
-            call.invalidContentRequest("query must contain atleast two character")
+                ?: run {
+                    call.invalidContentRequest("query must contain at least two characters")
+                    return@get
+                }
             call.respondWatchmode(watchModeClient.search(query, call.request.queryParameters["types"]))
         }
         get("$API_VERSION_PREFIX/content/{titleId}") {

@@ -16,12 +16,17 @@ import io.jadu.nstream.core.content.ContentSummaryResponse
 import io.jadu.nstream.core.content.StreamingSourceResponse
 import io.jadu.nstream.core.library.ActivityRequest
 import io.jadu.nstream.core.library.ApiDataResponse
+import io.jadu.nstream.core.library.ApiPageResponse
 import io.jadu.nstream.core.library.ViewingHistoryResponse
+import io.jadu.nstream.core.library.WatchListItemResponse
+import io.jadu.nstream.core.library.WatchListRequest
 import io.jadu.nstream.data.auth.local.AuthTokenStorage
 import io.jadu.nstream.data.auth.local.StoredAuthTokens
+import io.jadu.nstream.presentation.navigation.NStreamRoute
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.accept
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -120,6 +125,51 @@ class NStreamApiClient (
             mapOf("region" to region)
         )
 
+    suspend fun watchList(limit: Int = 20): List<WatchListItemResponse> =
+        authenticatedGet<ApiPageResponse<WatchListItemResponse>>(
+            path = "/api/v1/library/watchlist",
+            queryParameters = mapOf(
+                "limit" to limit.toString(),
+                "offset" to "0"
+            )
+        ).data
+
+    suspend fun addWatchListItem(request: WatchListRequest) : WatchListItemResponse =
+        authenticatedPost<ApiDataResponse<WatchListItemResponse>>(
+            "/api/v1/library/watchlist",
+            request
+        ).data
+
+    suspend fun removeWatchListItem(
+        titleId: Long,
+        mediaType: String
+    ) {
+        var response = authenticatedDeleteResponse(
+            path = "/api/v1/library/watchlist/$titleId",
+            mapOf("mediaType" to mediaType)
+        )
+        if(response.status == HttpStatusCode.Unauthorized && refreshSession()){
+            response =  authenticatedDeleteResponse(
+                "/api/v1/library/watchlist/$titleId",
+                mapOf("mediaType" to mediaType)
+            )
+        }
+
+        if(!response.status.isSuccess()){
+            throw response.toApiException()
+        }
+    }
+
+    suspend fun viewingHistory(limit: Int = 20): List<ViewingHistoryResponse> =
+        authenticatedGet<ApiPageResponse<ViewingHistoryResponse>>(
+            "/api/v1/library/history",
+            mapOf(
+                "limit" to limit.toString(),
+                "offset" to "0",
+            ),
+        ).data
+
+
     suspend fun recordViewingActivity(request: ActivityRequest): ViewingHistoryResponse =
         authenticatedPost<ApiDataResponse<ViewingHistoryResponse>>(
             "/api/v1/library/history",
@@ -152,6 +202,17 @@ class NStreamApiClient (
             }
             tokenStorage.read()?.let { header(HttpHeaders.Authorization, "Bearer ${it.accessToken}") }
         }
+
+    private suspend fun authenticatedDeleteResponse(
+        path: String,
+        queryParameters: Map<String, String?> = emptyMap()
+    ) = httpClient.delete(url(path)) {
+        accept(ContentType.Application.Json)
+        queryParameters.forEach { (key,value) ->
+            if(value!=null) parameter(key,value)
+        }
+        tokenStorage.read()?.let { header(HttpHeaders.Authorization, "Bearer ${it.accessToken}") }
+    }
 
     private suspend fun refreshSession() : Boolean {
         val refreshToken = tokenStorage.read()?.refreshToken ?: return false
