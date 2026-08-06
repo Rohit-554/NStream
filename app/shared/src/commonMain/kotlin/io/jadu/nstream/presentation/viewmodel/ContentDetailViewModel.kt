@@ -6,10 +6,12 @@ import androidx.compose.runtime.setValue
 import io.jadu.nstream.core.content.ContentDetailsResponse
 import io.jadu.nstream.core.content.StreamingSourceResponse
 import io.jadu.nstream.data.auth.remote.NStreamApiException
+import io.jadu.nstream.domain.model.TrailerPlayerRequest
 import io.jadu.nstream.domain.repository.ContentRepository
 import io.jadu.nstream.domain.repository.DETAIL_OPENED_ACTIVITY
 import io.jadu.nstream.domain.repository.LibraryRepository
 import io.jadu.nstream.domain.repository.TRAILER_STARTED_ACTIVITY
+import io.jadu.nstream.presentation.screens.TrailerPlayer
 
 data class ContentDetailUiState(
     val titleId: Long? = null,
@@ -25,7 +27,8 @@ data class ContentDetailUiState(
 
 class ContentDetailViewModel(
     private val contentRepository: ContentRepository,
-    private val libraryRepository: LibraryRepository
+    private val libraryRepository: LibraryRepository,
+    private val trailerPlayer: TrailerPlayer
 ){
     var uiState by mutableStateOf(ContentDetailUiState())
         private set
@@ -35,13 +38,14 @@ class ContentDetailViewModel(
         uiState = ContentDetailUiState(titleId = titleId, isLoading = true)
         try {
             val details = contentRepository.details(titleId)
-            val sources = contentRepository.sources(titleId)
+            val sources = runCatching { contentRepository.sources(titleId) }.getOrDefault(emptyList())
             uiState =
                 ContentDetailUiState(
                     titleId = titleId,
                     details = details,
                     sources = sources
                 )
+            runCatching { libraryRepository.cacheContentMetadata(details) }
             recordActivity(details, DETAIL_OPENED_ACTIVITY)
         } catch (exception: NStreamApiException) {
             uiState = ContentDetailUiState(titleId = titleId, errorMessage = exception.message)
@@ -58,7 +62,20 @@ class ContentDetailViewModel(
         }
         uiState = uiState.copy(isRecordingTrailer = true, trailerMessage = null)
         recordActivity(details, TRAILER_STARTED_ACTIVITY)
-        uiState = uiState.copy(isRecordingTrailer = false, trailerMessage = "Trailer activity recorded.")
+        val result =
+            trailerPlayer.openTrailer(
+                TrailerPlayerRequest(
+                    titleId = details.id,
+                    title = details.title,
+                    trailerUrl = details.trailerUrl.orEmpty()
+                )
+            )
+
+        uiState =
+            uiState.copy(
+                isRecordingTrailer = false,
+                trailerMessage = result.message
+            )
     }
 
 
