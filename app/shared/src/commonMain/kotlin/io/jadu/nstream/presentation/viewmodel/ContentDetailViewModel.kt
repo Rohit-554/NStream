@@ -76,7 +76,6 @@ class ContentDetailViewModel(
                 isRecordingTrailer = false,
                 trailerMessage = result.message
             )
-        uiState = uiState.copy(isRecordingTrailer = false, trailerMessage = "Trailer activity recorded.")
     }
 
 

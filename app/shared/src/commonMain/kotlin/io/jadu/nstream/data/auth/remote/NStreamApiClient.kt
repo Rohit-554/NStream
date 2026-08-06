@@ -22,7 +22,6 @@ import io.jadu.nstream.core.library.WatchListItemResponse
 import io.jadu.nstream.core.library.WatchListRequest
 import io.jadu.nstream.data.auth.local.AuthTokenStorage
 import io.jadu.nstream.data.auth.local.StoredAuthTokens
-import io.jadu.nstream.presentation.navigation.NStreamRoute
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.accept
@@ -168,7 +167,6 @@ class NStreamApiClient (
                 "offset" to "0",
             ),
         ).data
-
 
     suspend fun recordViewingActivity(request: ActivityRequest): ViewingHistoryResponse =
         authenticatedPost<ApiDataResponse<ViewingHistoryResponse>>(

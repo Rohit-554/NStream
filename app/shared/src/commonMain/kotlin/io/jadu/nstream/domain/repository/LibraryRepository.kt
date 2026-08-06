@@ -1,6 +1,5 @@
 package io.jadu.nstream.domain.repository
 
-import androidx.compose.foundation.content.MediaType
 import io.jadu.nstream.core.content.ContentDetailsResponse
 import io.jadu.nstream.core.library.ViewingHistoryResponse
 import io.jadu.nstream.core.library.WatchListItemResponse
