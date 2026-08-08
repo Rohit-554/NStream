@@ -24,7 +24,9 @@ import io.jadu.nstream.repository.RefreshSessionRepository
 import io.jadu.nstream.repository.ViewingHistoryRepository
 import io.jadu.nstream.repository.WatchListRepository
 import io.jadu.nstream.security.RedisRateLimiter
+import io.jadu.nstream.watchmode.ContentCatalogService
 import io.jadu.nstream.watchmode.ContentResponseCache
+import io.jadu.nstream.watchmode.LicensedTrailerCatalog
 import io.jadu.nstream.watchmode.WatchModeClient
 import io.jadu.nstream.watchmode.WatchModelResponseCache
 import org.koin.core.module.Module
@@ -49,5 +51,6 @@ fun serverModule(config: ServerConfig): Module = module {
     single<AiResponseCache> { RedisAiResponseCache(get()) }
     single { AiOutputValidator() }
     single<AiService> { GroqAiService(get(), get(), get(), get(), get(), get(), get()) }
-
+    single { LicensedTrailerCatalog.fromConfig(get()) }
+    single { ContentCatalogService(get(), get()) }
 }

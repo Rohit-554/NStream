@@ -7,9 +7,10 @@ import io.jadu.nstream.presentation.screens.FallBackTrailerPlayer
 import io.jadu.nstream.presentation.screens.TrailerPlayer
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import presentation.BrowserTrailerPlayer
 
 actual fun platformModule(): Module = module {
     single { NStreamApiConfiguration(baseUrl = "http://localhost:8080") }
     single<LocalLibraryCache> { createRoomLocalLibraryCache("nstream-library.db") }
-    single<TrailerPlayer> { FallBackTrailerPlayer("Browser JS player binding", supportsInLinePlayBack = false) }
+    single<TrailerPlayer> { BrowserTrailerPlayer("Browser trailer tab") }
 }

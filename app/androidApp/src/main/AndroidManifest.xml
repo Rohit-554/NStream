@@ -11,6 +11,10 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
+
+        <activity
+            android:name=".AndroidTrailerPlayerActivity"
+            android:exported="false" />
         <activity
             android:exported="true"
             android:name=".MainActivity">

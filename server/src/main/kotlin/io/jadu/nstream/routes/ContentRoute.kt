@@ -2,6 +2,7 @@ package io.jadu.nstream.routes
 
 import io.jadu.nstream.api.API_VERSION_PREFIX
 import io.jadu.nstream.plugins.ApiError
+import io.jadu.nstream.watchmode.ContentCatalogService
 import io.jadu.nstream.watchmode.WatchModeClient
 import io.jadu.nstream.watchmode.WatchModeResults
 import io.ktor.http.HttpStatusCode
@@ -12,12 +13,12 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 
-fun Route.contentRoutes(watchModeClient: WatchModeClient) {
+fun Route.contentRoutes(contentCatalogService: ContentCatalogService) {
     authenticate("auth-jwt"){
         get("$API_VERSION_PREFIX/content/titles") {
             val types = call.request.queryParameters["types"] ?: "movie, tv_series"
             val page = call.page() ?: return@get
-            call.respondWatchmode(watchModeClient.listTitles(types, call.region(), page))
+            call.respondWatchmode(contentCatalogService.listTitles(types, call.region(), page))
         }
         get("$API_VERSION_PREFIX/content/search") {
             val query = call.request.queryParameters["query"]?.trim()?.takeIf { it.length >= 2 }
@@ -25,15 +26,15 @@ fun Route.contentRoutes(watchModeClient: WatchModeClient) {
                     call.invalidContentRequest("query must contain at least two characters")
                     return@get
                 }
-            call.respondWatchmode(watchModeClient.search(query, call.request.queryParameters["types"]))
+            call.respondWatchmode(contentCatalogService.search(query, call.request.queryParameters["types"]))
         }
         get("$API_VERSION_PREFIX/content/{titleId}") {
             val id = call.titleId() ?: return@get
-            call.respondWatchmode(watchModeClient.details(id))
+            call.respondWatchmode(contentCatalogService.details(id))
         }
         get("$API_VERSION_PREFIX/content/{titleId}/sources") {
             val id = call.titleId() ?: return@get
-            call.respondWatchmode(watchModeClient.sources(id, call.region()))
+            call.respondWatchmode(contentCatalogService.sources(id, call.region()))
         }
     }
 }

@@ -17,7 +17,8 @@ data class ServerConfig(
     val groqApiKey: String,
     val groqBaseUrl: String,
     val groqFastModel: String,
-    val groqAdvanceModel: String
+    val groqAdvanceModel: String,
+    val licensedTrailersJson: String?
 )
 
 object ServerConfigLoader {
@@ -43,6 +44,8 @@ object ServerConfigLoader {
         groqFastModel =
             environment.optionalValue("nstream.groq.fast-model", "NSTREAM_GROQ_FAST_MODEL")
                 ?: "openai/gpt-oss-20b",
+        licensedTrailersJson =
+            environment.optionalValue("nstream.trailers.licensed-json", "NSTREAM_LICENSED_TRAILERS_JSON"),
         groqAdvanceModel =
             environment.optionalValue("nstream.groq.advanced-model", "NSTREAM_GROQ_ADVANCED_MODEL")
                 ?: "openai/gpt-oss-120b",

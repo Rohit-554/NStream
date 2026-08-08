@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -248,9 +247,15 @@ fun ContentDetailScreen(
             }
             Button(
                 onClick = { scope.launch { viewModel.startTrailer() } },
-                enabled = state.hasTrailer && !state.isRecordingTrailer,
+                enabled = state.canPlayTrailer && !state.isRecordingTrailer,
             ) {
-                Text(if (state.hasTrailer) "Open trailer" else "Trailer unavailable")
+                Text(
+                    when{
+                        state.canPlayTrailer -> "Play Trailer"
+                        state.hasTrailerMetadata -> "Direct Trailer unavailable"
+                        else -> "Trailer unavailable"
+                    }
+                )
             }
             state.trailerMessage?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
         }
