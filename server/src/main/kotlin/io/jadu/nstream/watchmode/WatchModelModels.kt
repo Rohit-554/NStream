@@ -3,6 +3,8 @@ package io.jadu.nstream.watchmode
 import io.jadu.nstream.core.content.ContentDetailsResponse
 import io.jadu.nstream.core.content.ContentPageResponse
 import io.jadu.nstream.core.content.ContentSummaryResponse
+import io.jadu.nstream.core.content.TrailerSourceResponse
+import io.jadu.nstream.core.content.TrailerSourceType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -81,6 +83,11 @@ internal fun WatchModeDetailsDto.toDetails() = ContentDetailsResponse(
     runtimeMinutes,
     year,
     releaseDate,
-    trailer,
+    trailer?.takeIf { it.isNotBlank() }?.let {
+        TrailerSourceResponse(
+            url = it,
+            sourceType = TrailerSourceType.EXTERNAL
+        )
+    },
     similarTitles?:emptyList()
 )

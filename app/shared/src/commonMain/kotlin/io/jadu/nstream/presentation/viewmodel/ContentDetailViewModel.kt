@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.jadu.nstream.core.content.ContentDetailsResponse
 import io.jadu.nstream.core.content.StreamingSourceResponse
+import io.jadu.nstream.core.content.TrailerSourceType
 import io.jadu.nstream.data.auth.remote.NStreamApiException
 import io.jadu.nstream.domain.model.TrailerPlayerRequest
 import io.jadu.nstream.domain.repository.ContentRepository
@@ -22,7 +23,8 @@ data class ContentDetailUiState(
     val trailerMessage: String? = null,
     val errorMessage: String? = null
 ) {
-    val hasTrailer: Boolean = details?.trailerUrl?.isNotBlank() == true
+    val hasTrailerMetadata: Boolean = details?.trailerSource?.url?.isNotBlank() == true
+    val canPlayTrailer: Boolean = details?.trailerSource?.sourceType == TrailerSourceType.DIRECT
 }
 
 class ContentDetailViewModel(
@@ -56,10 +58,19 @@ class ContentDetailViewModel(
     }
     suspend fun startTrailer() {
         val details = uiState.details ?: return
-        if (!uiState.hasTrailer) {
+        val trailerSource = details.trailerSource
+        if (trailerSource == null || !uiState.hasTrailerMetadata) {
             uiState = uiState.copy(trailerMessage = "Trailer is unavailable for this title.")
             return
         }
+        if(trailerSource.sourceType!= TrailerSourceType.DIRECT) {
+            uiState =
+                uiState.copy(
+                    trailerMessage = "A licensed direct trailer has not been configured for this title"
+                )
+            return
+        }
+
         uiState = uiState.copy(isRecordingTrailer = true, trailerMessage = null)
         recordActivity(details, TRAILER_STARTED_ACTIVITY)
         val result =
@@ -67,7 +78,7 @@ class ContentDetailViewModel(
                 TrailerPlayerRequest(
                     titleId = details.id,
                     title = details.title,
-                    trailerUrl = details.trailerUrl.orEmpty()
+                    source = trailerSource
                 )
             )
 

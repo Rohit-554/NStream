@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         startKoin {
             androidContext(this@MainActivity)
-            modules(appModule)
+            modules(appModule + androidAppModule)
         }
         setContent {
             App()

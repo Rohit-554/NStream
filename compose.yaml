@@ -20,6 +20,7 @@ services:
       NSTREAM_GROQ_BASE_URL: ${NSTREAM_GROQ_BASE_URL:-https://api.groq.com/openai/v1}
       NSTREAM_GROQ_FAST_MODEL: ${NSTREAM_GROQ_FAST_MODEL:-openai/gpt-oss-20b}
       NSTREAM_GROQ_ADVANCED_MODEL: ${NSTREAM_GROQ_ADVANCED_MODEL:-openai/gpt-oss-120b}
+      NSTREAM_LICENSED_TRAILERS_JSON: ${NSTREAM_LICENSED_TRAILERS_JSON:-}
     depends_on:
       postgres:
         condition: service_healthy
