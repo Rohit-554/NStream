@@ -1,12 +1,13 @@
 package io.jadu.nstream.presentation.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import io.jadu.nstream.core.content.ContentSummaryResponse
 import io.jadu.nstream.data.auth.remote.NStreamApiException
 import io.jadu.nstream.domain.repository.ContentRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 data class SearchUiState(
     val query: String = "",
@@ -22,26 +23,37 @@ data class SearchUiState(
 class SearchViewModel (
     private val repository: ContentRepository
 ): ViewModel() {
-    var uiState by mutableStateOf(SearchUiState())
-        private set
+
+    private val _uiState  = MutableStateFlow(SearchUiState())
+    val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
     fun updateQuery(value: String) {
-        uiState = uiState.copy(query = value, errorMessage = null)
+        _uiState.update {
+            it.copy(query = value, errorMessage = null)
+        }
     }
 
     suspend fun search() {
-        val query = uiState.query.trim()
+        val query = _uiState.value.query.trim()
         if (query.length < 2) {
-            uiState = uiState.copy(errorMessage = "Enter at least two characters.")
+            _uiState.update { it.copy(errorMessage = "Enter at least two characters.") }
             return
         }
-        uiState = uiState.copy(isLoading = true, errorMessage = null, hasSearched = true)
-        uiState = try {
-            uiState.copy(results = repository.search(query), isLoading = false)
+
+        _uiState.update { it.copy(isLoading = true, errorMessage = null, hasSearched = true) }
+        try {
+            val results = repository.search(query)
+            _uiState.update {
+                it.copy(results = results, isLoading = false)
+            }
         } catch (exception: NStreamApiException) {
-            uiState.copy(isLoading = false, errorMessage = exception.message)
+            _uiState.update {
+                it.copy(isLoading = false, errorMessage = exception.message)
+            }
         } catch (_: Exception) {
-            uiState.copy(isLoading = false, errorMessage = "Search is unavailable. Please try again.")
+            _uiState.update {
+                it.copy(isLoading = false, errorMessage = "Search is unavailable. Please try again.")
+            }
         }
     }
 }

@@ -6,6 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import io.jadu.nstream.core.library.ViewingHistoryResponse
 import io.jadu.nstream.domain.repository.LibraryRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 
 data class ViewingHistoryUiState(
@@ -16,24 +19,28 @@ data class ViewingHistoryUiState(
     val errorMessage: String? = null,
 ){
     val isEmpty: Boolean = !isLoading && errorMessage == null && items.isEmpty()
-
 }
 
 class ViewingHistoryViewModel(
     private val repository: LibraryRepository
 ) : ViewModel() {
-    var uiState by mutableStateOf(ViewingHistoryUiState(isLoading = true))
-        private set
-
+    private val _uiState = MutableStateFlow(ViewingHistoryUiState())
+    var uiState = _uiState.asStateFlow()
     suspend fun loadViewingHistory(){
-        uiState = uiState.copy(isLoading = true, errorMessage = null)
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                errorMessage = null
+            )
+        }
         val result = repository.viewingHistory()
-        uiState =
+        _uiState.update {
             ViewingHistoryUiState(
                 items = result.items,
                 isFromCache = result.isFromCache,
                 message = result.refreshErrorMessage ?: result.storageUnavailableMessage,
                 errorMessage = if(result.items.isEmpty()) result.refreshErrorMessage else null
             )
+        }
     }
 }

@@ -1,8 +1,6 @@
 package io.jadu.nstream.presentation.viewmodel
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
 import io.jadu.nstream.core.content.ContentDetailsResponse
 import io.jadu.nstream.core.content.StreamingSourceResponse
 import io.jadu.nstream.core.content.TrailerSourceType
@@ -13,6 +11,10 @@ import io.jadu.nstream.domain.repository.DETAIL_OPENED_ACTIVITY
 import io.jadu.nstream.domain.repository.LibraryRepository
 import io.jadu.nstream.domain.repository.TRAILER_STARTED_ACTIVITY
 import io.jadu.nstream.presentation.screens.TrailerPlayer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 data class ContentDetailUiState(
     val titleId: Long? = null,
@@ -31,47 +33,65 @@ class ContentDetailViewModel(
     private val contentRepository: ContentRepository,
     private val libraryRepository: LibraryRepository,
     private val trailerPlayer: TrailerPlayer
-){
-    var uiState by mutableStateOf(ContentDetailUiState())
-        private set
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(ContentDetailUiState())
+    val uiState: StateFlow<ContentDetailUiState> = _uiState.asStateFlow()
 
     suspend fun openTitle(titleId: Long) {
-        if(titleId <= 0 || uiState.titleId == titleId && uiState.details !=null) return
-        uiState = ContentDetailUiState(titleId = titleId, isLoading = true)
+        val state = _uiState.value
+        if (titleId <= 0 || state.titleId == titleId && state.details != null) return
+
+        _uiState.update { ContentDetailUiState(titleId = titleId, isLoading = true) }
         try {
             val details = contentRepository.details(titleId)
             val sources = runCatching { contentRepository.sources(titleId) }.getOrDefault(emptyList())
-            uiState =
-                ContentDetailUiState(
-                    titleId = titleId,
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
                     details = details,
-                    sources = sources
+                    sources = sources,
+                    errorMessage = null,
                 )
+            }
+
             runCatching { libraryRepository.cacheContentMetadata(details) }
             recordActivity(details, DETAIL_OPENED_ACTIVITY)
         } catch (exception: NStreamApiException) {
-            uiState = ContentDetailUiState(titleId = titleId, errorMessage = exception.message)
-        } catch (_: Exception){
-            uiState = ContentDetailUiState(titleId = titleId, errorMessage = "Details is not available, please try again!")
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = exception.message,
+                )
+            }
+        } catch (_: Exception) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = "Details is not available, please try again!",
+                )
+            }
         }
 
     }
+    @OptIn(ExperimentalStdlibApi::class)
     suspend fun startTrailer() {
-        val details = uiState.details ?: return
+        val state = _uiState.value
+        val details = state.details ?: return
         val trailerSource = details.trailerSource
-        if (trailerSource == null || !uiState.hasTrailerMetadata) {
-            uiState = uiState.copy(trailerMessage = "Trailer is unavailable for this title.")
+        if (trailerSource == null || !state.hasTrailerMetadata) {
+            _uiState.update { it.copy(trailerMessage = "Trailer is unavailable for this title.") }
             return
         }
-        if(trailerSource.sourceType!= TrailerSourceType.DIRECT) {
-            uiState =
-                uiState.copy(
-                    trailerMessage = "A licensed direct trailer has not been configured for this title"
+        if (trailerSource.sourceType != TrailerSourceType.DIRECT) {
+            _uiState.update {
+                it.copy(
+                    trailerMessage = "A licensed direct trailer has not been configured for this title",
                 )
+            }
             return
         }
 
-        uiState = uiState.copy(isRecordingTrailer = true, trailerMessage = null)
+        _uiState.update { it.copy(isRecordingTrailer = true, trailerMessage = null) }
         recordActivity(details, TRAILER_STARTED_ACTIVITY)
         val result =
             trailerPlayer.openTrailer(
@@ -82,11 +102,16 @@ class ContentDetailViewModel(
                 )
             )
 
-        uiState =
-            uiState.copy(
-                isRecordingTrailer = false,
-                trailerMessage = result.message
-            )
+        _uiState.update {
+            if (it.titleId == details.id) {
+                it.copy(
+                    isRecordingTrailer = false,
+                    trailerMessage = result.message,
+                )
+            } else {
+                it
+            }
+        }
     }
 
 

@@ -17,3 +17,10 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+.env
+logs/*.log
+app/desktopApp/*.db
+app/desktopApp/*.db-shm
+app/desktopApp/*.db-wal
+app/desktopApp/*.db.lck
+kotlin-js-store/

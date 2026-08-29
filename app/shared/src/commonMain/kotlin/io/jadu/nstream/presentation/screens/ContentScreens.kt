@@ -27,12 +27,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.jadu.nstream.core.content.ContentDetailsResponse
 import io.jadu.nstream.core.content.ContentSummaryResponse
 import io.jadu.nstream.core.content.StreamingSourceResponse
@@ -175,7 +177,7 @@ fun SearchScreen(
     viewModel: SearchViewModel,
     onOpenDetails: (Long) -> Unit,
 ) {
-    val state = viewModel.uiState
+    val state = viewModel.uiState.collectAsState().value
     val scope = rememberCoroutineScope()
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -216,7 +218,7 @@ fun ContentDetailScreen(
     titleId: Long,
     viewModel: ContentDetailViewModel,
 ) {
-    val state = viewModel.uiState
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val scope = rememberCoroutineScope()
     LaunchedEffect(titleId) { viewModel.openTitle(titleId) }
     ScreenStateFrame(
@@ -377,7 +379,7 @@ fun WatchListScreen(
     viewModel: WatchListViewModel,
     onOpenDetails: (Long) -> Unit
 ) {
-    val state = viewModel.uiState
+    val state = viewModel.uiState.collectAsState().value
     LaunchedEffect(Unit) { viewModel.loadWatchList() }
     ScreenStateFrame(
         isLoading = state.isLoading,
@@ -410,7 +412,7 @@ fun ViewingHistoryScreen(
     viewModel: ViewingHistoryViewModel,
     onOpenDetails: (Long) -> Unit,
 ) {
-    val state = viewModel.uiState
+    val state = viewModel.uiState.collectAsState().value
     LaunchedEffect(Unit) { viewModel.loadViewingHistory() }
     ScreenStateFrame(
         isLoading = state.isLoading,

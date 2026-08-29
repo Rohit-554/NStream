@@ -8,6 +8,10 @@ import io.jadu.nstream.core.library.ViewingHistoryResponse
 import io.jadu.nstream.core.library.WatchListItemResponse
 import io.jadu.nstream.data.auth.remote.NStreamApiException
 import io.jadu.nstream.domain.repository.LibraryRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 data class WatchListUiState(
     val items: List<WatchListItemResponse> = emptyList(),
@@ -22,20 +26,23 @@ data class WatchListUiState(
 class WatchListViewModel(
     private val repository: LibraryRepository
 ) : ViewModel() {
-    var uiState by mutableStateOf(WatchListUiState(isLoading = true))
-        private set
+
+    private val _uiState = MutableStateFlow(WatchListUiState())
+    var uiState : StateFlow<WatchListUiState> = _uiState.asStateFlow()
 
     suspend fun loadWatchList() {
-        uiState = uiState.copy(isLoading = true, errorMessage = null, message = null)
+        _uiState.update { WatchListUiState(isLoading = true) }
         val result = repository.watchList()
 
-        uiState =
-            WatchListUiState(
+        _uiState.update {
+            it.copy(
+                isLoading = false,
                 items = result.items,
                 isFromCache = result.isFromCache,
                 message = result.refreshErrorMessage ?: result.storageUnavailableMessage,
-                errorMessage = if (result.items.isEmpty()) result.refreshErrorMessage else null,
+                errorMessage = if (result.items.isEmpty()) result.refreshErrorMessage else null
             )
+        }
     }
 
     suspend fun addItem(
@@ -43,26 +50,33 @@ class WatchListViewModel(
         mediaType: String,
     ) {
         if (titleId <= 0 || mediaType.isBlank()) return
-        uiState = uiState.copy(isLoading = true, errorMessage = null, message = null)
+        _uiState.update { WatchListUiState(isLoading = true) }
         try {
             repository.addToWatchlist(titleId, mediaType)
             loadWatchList()
         } catch (exception: NStreamApiException) {
-            uiState = uiState.copy(isLoading = false, errorMessage = exception.message)
+            _uiState.update { it.copy(isLoading = false, errorMessage = exception.message)}
         } catch (_: Exception) {
-            uiState = uiState.copy(isLoading = false, errorMessage = "Watchlist update failed. Please try again.")
+            _uiState.update { it.copy(isLoading = false, errorMessage = "Watchlist update failed. Please try again.") }
         }
     }
 
     suspend fun removeItem(item: WatchListItemResponse) {
-        uiState = uiState.copy(isLoading = true, errorMessage = null, message = null)
+        _uiState.update { WatchListUiState(isLoading = true) }
         try {
             repository.removeFromWatchlist(item.titleId, item.mediaType)
             loadWatchList()
         } catch (exception: NStreamApiException) {
-            uiState = uiState.copy(isLoading = false, errorMessage = exception.message)
+            _uiState.update {
+                it.copy(isLoading = false, errorMessage = exception.message)
+            }
         } catch (_: Exception) {
-            uiState = uiState.copy(isLoading = false, errorMessage = "Watchlist update failed. Please try again.")
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorMessage = "Watch update failed, please try again"
+                )
+            }
         }
     }
 }
